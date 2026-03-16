@@ -303,10 +303,11 @@ class TestServer(ServerSystem):
 无论客户端还是服务端，都可以监听本地 `DB_CHANGE_EVENT` 事件，在数据**实际落盘/更新**后做出响应：
 
 ```python
-# 客户端示例
-self.ListenForEvent(clientApi.GetEngineNamespace(), clientApi.GetEngineSystemName(),
-                    DB_CHANGE_EVENT, self, self.onDBChange)
+from TestModScripts.plugins.MODSDKSpring.Network.NotifyManage import NotifyManage
+from TestModScripts.plugins.MODSDKSpring.DB.BaseDB import DB_CHANGE_EVENT
 
+# 客户端示例
+@ListenEvent.Client(namespace=NotifyManage.NAMESPACE, systemName=NotifyManage.CLIENT_SYSTEM_NAME, eventName=DB_CHANGE_EVENT)
 def onDBChange(self, args):
     key = args["key"]      # 真实的存储键（已拼接 uid）
     value = args["value"]  # 最新的数据字典
