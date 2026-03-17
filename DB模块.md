@@ -309,8 +309,9 @@ from TestModScripts.plugins.MODSDKSpring.DB.BaseDB import DB_CHANGE_EVENT
 # 客户端示例
 @ListenEvent.Client(namespace=NotifyManage.NAMESPACE, systemName=NotifyManage.CLIENT_SYSTEM_NAME, eventName=DB_CHANGE_EVENT)
 def onDBChange(self, args):
-    key = args["key"]      # 真实的存储键（已拼接 uid）
-    value = args["value"]  # 最新的数据字典
+    key = args["key"]             # 真实的存储键（已拼接 uid）
+    newValue = args["newValue"]   # 改变后的数据字典
+    oldValue = args["oldValue"]   # 改变前的数据字典
     # 处理数据更新...
 ```
 
