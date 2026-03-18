@@ -89,15 +89,16 @@ class TestServer(ServerSystem):
 客户端数据库操作均为**异步**：修改请求先进入本地队列，再发送至服务端，待服务端确认成功后才更新本地缓存。查询直接从本地缓存读取。
 
 ### insert
+
 - **描述**  
-  插入或更新数据。若 `key+uid` 不存在则创建，否则覆盖整个数据字典。
+  插入或更新数据。若 `key`（根据 `isPrivate` 自动附加当前玩家 UID）不存在则创建，否则**覆盖整个数据字典**。
 
 - **参数**  
   | 参数名 | 数据类型 | 说明 |
   |--------|----------|------|
   | key | str | 数据标识符，建议使用命名空间前缀（如 `"my_mod_data"`） |
-  | value | dict \| None | 要存储的数据字典，若为 `None` 则转为 `{}` |
-  | uid | str \| int | 玩家唯一标识。私有数据时必须传入，全局数据留空 |
+  | value | dict \| None | 要存储的数据字典。若为 `None` 则转为 `{}` |
+  | isPrivate | bool | 是否为当前玩家的私有数据。`True` 时自动附加玩家 UID，实现私有数据与全局数据的同名键共存 |
 
 - **示例**  
   ```python
@@ -105,29 +106,29 @@ class TestServer(ServerSystem):
   clientDB.insert("global_config", {"enable": True, "version": 1})
 
   # 存储当前玩家私有数据
-  playerId = clientApi.GetLocalPlayerId()
-  uid = clientApi.GetEngineCompFactory().CreatePlayer(playerId).getUid()
-  clientDB.insert("player_gold", {"gold": 100}, uid)
+  clientDB.insert("player_gold", {"gold": 100}, isPrivate=True)
   ```
 
 ### delete
+
 - **描述**  
-  删除数据。受网易接口限制，实际将数据清空为 `{}`，键名保留。
+  删除数据。受网易接口限制，实际将数据清空为 `{}`，键名本身依然保留。
 
 - **参数**  
   | 参数名 | 数据类型 | 说明 |
   |--------|----------|------|
   | key | str | 数据标识符 |
-  | uid | str \| int | 私有数据时必须传入，全局数据留空 |
+  | isPrivate | bool | 是否为当前玩家的私有数据。`True` 时自动附加玩家 UID |
 
 - **示例**  
   ```python
-  clientDB.delete("player_gold", uid)
+  clientDB.delete("player_gold", isPrivate=True)
   ```
 
 ### update
+
 - **描述**  
-  更新数据字典中的单个子键。若 `key+uid` 不存在则自动创建空字典后再设置子键。
+  更新数据字典中的单个子键。若 `key`（根据 `isPrivate` 自动附加 UID）不存在则自动创建空字典后再设置子键。
 
 - **参数**  
   | 参数名 | 数据类型 | 说明 |
@@ -135,34 +136,36 @@ class TestServer(ServerSystem):
   | key | str | 数据标识符 |
   | subkey | str | 要更新的子键 |
   | value | any | 新的子键值 |
-  | uid | str \| int | 私有数据时必须传入，全局数据留空 |
+  | isPrivate | bool | 是否为当前玩家的私有数据。`True` 时自动附加玩家 UID |
 
 - **示例**  
   ```python
   # 将玩家金币增加 50
-  clientDB.update("player_gold", "gold", 150, uid)
+  clientDB.update("player_gold", "gold", 150, isPrivate=True)
   ```
 
 ### select
+
 - **描述**  
-  查询数据。直接从本地缓存读取，可能不是最新（若队列中还有未同步的修改）。数据不存在时返回空字典 `{}`。
+  查询数据。直接从本地缓存读取，若队列中还有未同步的修改，返回的可能是旧值。数据不存在时返回空字典 `{}`。
 
 - **参数**  
   | 参数名 | 数据类型 | 说明 |
   |--------|----------|------|
   | key | str | 数据标识符 |
-  | uid | str \| int | 私有数据时必须传入，全局数据留空 |
+  | isPrivate | bool | 是否为当前玩家的私有数据。`True` 时自动附加玩家 UID |
 
 - **返回值**  
   `dict` – 当前本地缓存的数据字典。
 
 - **示例**  
   ```python
-  gold_data = clientDB.select("player_gold", uid)
+  gold_data = clientDB.select("player_gold", isPrivate=True)
   current_gold = gold_data.get("gold", 0)
   ```
 
 ### subscribe
+
 - **描述**  
   订阅数据前缀。订阅后，玩家进入存档时会自动向服务端请求所有**前缀匹配且属于该玩家私有**的数据，并缓存到本地。推荐在客户端系统 `__init__` 中调用。
 
